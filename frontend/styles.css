@@ -410,6 +410,151 @@ dialog::backdrop {
   }
 }
 
+.section-divider {
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  margin-top: 4px;
+}
+
+.section-divider h4 {
+  margin-bottom: 4px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+  display: block;
+}
+
+.risk-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.risk-item {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.risk-item:has(input[type="checkbox"]:not(:checked)) {
+  opacity: 0.6;
+  background: transparent;
+}
+
+.risk-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #344054;
+  cursor: pointer;
+}
+
+.risk-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.risk-details {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 8px;
+}
+
+.risk-details select,
+.risk-details input {
+  min-height: 36px;
+  padding: 6px 10px;
+}
+
+.risk-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.risk-detail-section {
+  margin: 8px 0;
+}
+
+.risk-detail-section > p {
+  margin-bottom: 6px;
+}
+
+.risk-detail-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.risk-detail-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.6;
+}
+
+.risk-detail-list .badge {
+  flex: none;
+}
+
+.assessment-review {
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 8px;
+}
+
+.assessment-review h4 {
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: var(--primary-dark);
+}
+
+.review-block {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.review-block:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.review-block p {
+  margin-bottom: 6px;
+}
+
+.review-text {
+  background: #ffffff;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.quote-row {
+  flex-direction: column;
+  gap: 6px;
+}
+
 @media (max-width: 720px) {
   .topbar,
   .layout {
@@ -427,6 +572,14 @@ dialog::backdrop {
   .stats-grid,
   .form-grid,
   .dialog-body {
+    grid-template-columns: 1fr;
+  }
+
+  .risk-item {
+    grid-template-columns: 1fr;
+  }
+
+  .risk-details {
     grid-template-columns: 1fr;
   }
 

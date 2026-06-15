@@ -25,6 +25,38 @@
         "plan": "先做除尘、杀虫和纸张稳定处理，再补纸、接书脊、重装函套。",
         "assessor": "周岚",
         "riskLevel": "高",
+        "riskItems": [
+          {
+            "type": "worm",
+            "label": "虫蛀",
+            "severity": "中",
+            "notes": "局部有虫蛀孔，约3处，直径2-5mm"
+          },
+          {
+            "type": "mold",
+            "label": "霉变",
+            "severity": "高",
+            "notes": "前后护叶霉斑明显，面积约15%"
+          },
+          {
+            "type": "brittle",
+            "label": "纸张脆化",
+            "severity": "中",
+            "notes": "纸纤维老化，翻阅时易碎裂"
+          },
+          {
+            "type": "binding",
+            "label": "装订损坏",
+            "severity": "高",
+            "notes": "书脊完全断裂，线装结构失效"
+          },
+          {
+            "type": "tear",
+            "label": "撕裂缺损",
+            "severity": "中",
+            "notes": "12处页角缺损，最大约3×4cm"
+          }
+        ],
         "assessedAt": "2026-06-15T02:10:00.000Z"
       },
       "approval": {
@@ -71,6 +103,26 @@
         "plan": "拆除锈蚀金属件，局部加固脆裂折痕，完成平整和无酸夹存放。",
         "assessor": "周岚",
         "riskLevel": "中",
+        "riskItems": [
+          {
+            "type": "brittle",
+            "label": "纸张脆化",
+            "severity": "中",
+            "notes": "折痕处脆裂，共8处"
+          },
+          {
+            "type": "ink",
+            "label": "墨迹晕染",
+            "severity": "低",
+            "notes": "局部受潮导致墨迹轻微扩散"
+          },
+          {
+            "type": "rust",
+            "label": "金属锈蚀",
+            "severity": "低",
+            "notes": "19处金属钉锈蚀，造成黄褐色污染"
+          }
+        ],
         "assessedAt": "2026-06-14T02:00:00.000Z"
       },
       "approval": {
@@ -109,6 +161,52 @@
         "notes": "已归还档案库，移交单号 JH-20260615-02。",
         "archivedAt": "2026-06-15T03:00:00.000Z"
       }
+    },
+    {
+      "id": "prj-8fa59434-8d49-471b-a4b5-ec7cfc4f3dbe",
+      "projectNo": "RW20260615003",
+      "status": "assessed",
+      "priority": "normal",
+      "source": "馆藏修复",
+      "ownerUnit": "测试单位",
+      "contactName": "测试人",
+      "contactPhone": "",
+      "createdAt": "2026-06-15T12:46:12.904Z",
+      "updatedAt": "2026-06-15T12:46:12.915Z",
+      "item": {
+        "title": "测试风险项功能",
+        "materialType": "古籍",
+        "era": "年代待核",
+        "volumeCount": 1,
+        "code": "",
+        "damageLevel": "中度",
+        "storagePlace": "待分配"
+      },
+      "assessment": {
+        "damageSummary": "测试损伤情况",
+        "plan": "测试修复方案",
+        "assessor": "测试评估人",
+        "riskLevel": "高",
+        "riskItems": [
+          {
+            "type": "worm",
+            "label": "虫蛀",
+            "severity": "中",
+            "notes": "虫蛀测试说明"
+          },
+          {
+            "type": "mold",
+            "label": "霉变",
+            "severity": "高",
+            "notes": "霉变测试说明"
+          }
+        ],
+        "assessedAt": "2026-06-15T12:46:12.915Z"
+      },
+      "approval": null,
+      "tasks": [],
+      "qc": null,
+      "archive": null
     }
   ]
 }

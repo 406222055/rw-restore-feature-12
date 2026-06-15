@@ -113,6 +113,16 @@ function renderProjects() {
       ? `${project.qc.result === 'pass' ? '复核通过' : '复核退回'}：${escapeHtml(project.qc.notes || '无备注')}`
       : '尚未复核';
 
+    const riskLevel = project.highestRiskLevel || project.assessment?.riskLevel;
+    const riskBadge = riskLevel
+      ? `<span class="badge ${riskBadgeClass(riskLevel)}">风险 ${escapeHtml(riskLevel)}</span>`
+      : '';
+
+    const riskItems = project.assessment?.riskItems || [];
+    const riskSummary = riskItems.length
+      ? riskItems.map(item => `<span class="badge ${riskBadgeClass(item.severity)}">${escapeHtml(item.label)} ${escapeHtml(item.severity)}</span>`).join('')
+      : '';
+
     return `
       <article class="project-card">
         <div class="card-main">
@@ -121,12 +131,14 @@ function renderProjects() {
               <span class="badge ${badgeClass(project)}">${escapeHtml(project.statusLabel)}</span>
               <span class="badge">${project.priority === 'urgent' ? '加急' : project.priority === 'low' ? '低优先级' : '普通'}</span>
               <span class="badge">${escapeHtml(project.source)}</span>
+              ${riskBadge}
             </div>
             <h3>${escapeHtml(project.projectNo)} · ${escapeHtml(project.item.title)}</h3>
             <p class="meta">
               ${escapeHtml(project.item.materialType)} · ${escapeHtml(project.item.era)} · ${project.item.volumeCount} 件/册 · ${escapeHtml(project.item.damageLevel)}<br>
               ${escapeHtml(project.ownerUnit)} · ${escapeHtml(project.contactName)} ${escapeHtml(project.contactPhone || '')}
             </p>
+            ${riskSummary ? `<div class="risk-summary">${riskSummary}</div>` : ''}
           </div>
           <div class="quote-row">
             <span class="quote-chip">预算<strong>${money.format(project.approval?.budget || 0)}</strong></span>
@@ -144,6 +156,19 @@ function renderProjects() {
         <div class="timeline">
           <p><strong>损伤评估：</strong>${escapeHtml(project.assessment?.damageSummary || '等待评估')}</p>
           <p><strong>修复方案：</strong>${escapeHtml(project.assessment?.plan || '尚未制定')}</p>
+          ${riskItems.length ? `
+          <div class="risk-detail-section">
+            <p><strong>风险来源：</strong></p>
+            <ul class="risk-detail-list">
+              ${riskItems.map(item => `
+                <li>
+                  <span class="badge ${riskBadgeClass(item.severity)}">${escapeHtml(item.label)} ${escapeHtml(item.severity)}</span>
+                  ${escapeHtml(item.notes || '无详细说明')}
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+          ` : ''}
           <p><strong>工序记录：</strong>${taskText}</p>
           <p><strong>更新：</strong>${formatTime(project.updatedAt)}</p>
         </div>
@@ -169,7 +194,22 @@ function render() {
 }
 
 function formValues(form) {
-  return Object.fromEntries(new FormData(form).entries());
+  const data = {};
+  const formData = new FormData(form);
+  for (const [key, value] of formData.entries()) {
+    data[key] = value;
+  }
+  form.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    data[cb.name] = cb.checked;
+  });
+  return data;
+}
+
+function riskBadgeClass(level) {
+  if (level === '高') return 'danger';
+  if (level === '中') return 'warning';
+  if (level === '低') return 'done';
+  return '';
 }
 
 async function submitIntake(event) {
@@ -201,24 +241,99 @@ function openDialog(title, bodyHtml, submitText, onSubmit) {
 }
 
 function assessmentDialog(project) {
+  const riskItemTypes = state.dashboard.riskItemTypes || [];
+  const existingItems = project.assessment?.riskItems || [];
+  const existingMap = Object.fromEntries(existingItems.map(item => [item.type, item]));
+
+  const riskItemsHtml = riskItemTypes.map(meta => {
+    const existing = existingMap[meta.key];
+    const checked = existing ? 'checked' : '';
+    const severity = existing?.severity || meta.defaultSeverity;
+    const notes = existing?.notes || '';
+    return `
+      <div class="risk-item" data-risk="${meta.key}">
+        <label class="risk-check">
+          <input type="checkbox" name="risk_${meta.key}" ${checked} />
+          <span>${meta.label}</span>
+        </label>
+        <div class="risk-details">
+          <select name="severity_${meta.key}">
+            <option value="低" ${severity === '低' ? 'selected' : ''}>轻度</option>
+            <option value="中" ${severity === '中' ? 'selected' : ''}>中度</option>
+            <option value="高" ${severity === '高' ? 'selected' : ''}>重度</option>
+          </select>
+          <input type="text" name="notes_${meta.key}" placeholder="位置、范围、程度等说明" value="${escapeHtml(notes)}" />
+        </div>
+      </div>
+    `;
+  }).join('');
+
   openDialog(`评估 ${project.projectNo}`, `
     <label class="full">损伤情况<textarea name="damageSummary" required>${escapeHtml(project.assessment?.damageSummary || '')}</textarea></label>
     <label class="full">修复方案<textarea name="plan" required>${escapeHtml(project.assessment?.plan || '')}</textarea></label>
     <label>评估人<input name="assessor" required value="${escapeHtml(project.assessment?.assessor || '周岚')}" /></label>
-    <label>风险等级
+    <label>综合风险等级
       <select name="riskLevel">
         <option ${project.assessment?.riskLevel === '低' ? 'selected' : ''}>低</option>
         <option ${!project.assessment || project.assessment?.riskLevel === '中' ? 'selected' : ''}>中</option>
         <option ${project.assessment?.riskLevel === '高' ? 'selected' : ''}>高</option>
       </select>
+      <small class="hint">保存后将根据勾选风险项的最高等级自动更新</small>
     </label>
+    <div class="full section-divider">
+      <h4>风险项勾选</h4>
+      <p class="hint">勾选存在的风险类型，选择严重程度并补充说明。</p>
+      <div class="risk-list">
+        ${riskItemsHtml}
+      </div>
+    </div>
   `, '保存评估', async payload => {
     await request(`/api/projects/${project.id}/assessment`, { method: 'POST', body: JSON.stringify(payload) });
   });
 }
 
 function approveDialog(project) {
+  const assessment = project.assessment;
+  const riskItems = assessment?.riskItems || [];
+  const riskLevel = project.highestRiskLevel || assessment?.riskLevel;
+
+  const assessmentReviewHtml = assessment ? `
+    <div class="full assessment-review">
+      <h4>评估依据</h4>
+      <div class="review-block">
+        <p><strong>评估人：</strong>${escapeHtml(assessment.assessor)}</p>
+        <p><strong>评估时间：</strong>${formatTime(assessment.assessedAt)}</p>
+        <p><strong>综合风险等级：</strong><span class="badge ${riskBadgeClass(riskLevel)}">${escapeHtml(riskLevel || '未设置')}</span></p>
+      </div>
+      <div class="review-block">
+        <p><strong>损伤情况：</strong></p>
+        <p class="review-text">${escapeHtml(assessment.damageSummary)}</p>
+      </div>
+      <div class="review-block">
+        <p><strong>修复方案：</strong></p>
+        <p class="review-text">${escapeHtml(assessment.plan)}</p>
+      </div>
+      ${riskItems.length ? `
+      <div class="review-block">
+        <p><strong>风险来源：</strong></p>
+        <ul class="risk-detail-list">
+          ${riskItems.map(item => `
+            <li>
+              <span class="badge ${riskBadgeClass(item.severity)}">${escapeHtml(item.label)} ${escapeHtml(item.severity)}</span>
+              ${escapeHtml(item.notes || '无详细说明')}
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+      ` : ''}
+    </div>
+  ` : '<div class="empty">请先完成损伤评估</div>';
+
   openDialog(`立项 ${project.projectNo}`, `
+    ${assessmentReviewHtml}
+    <div class="full section-divider">
+      <h4>立项信息</h4>
+    </div>
     <label>预算金额<input name="budget" type="number" min="0" required value="${project.approval?.budget || 6800}" /></label>
     <label>预计天数<input name="expectedDays" type="number" min="1" required value="${project.approval?.expectedDays || 10}" /></label>
     <label class="full">审批人/部门<input name="approver" required value="${escapeHtml(project.approval?.approver || '保护修复室')}" /></label>

@@ -19,6 +19,31 @@ const statusLabels = {
 
 const materialTypes = ['古籍', '档案', '手稿', '拓片', '地图'];
 
+const riskItemTypes = [
+  { key: 'worm', label: '虫蛀', defaultSeverity: '中' },
+  { key: 'mold', label: '霉变', defaultSeverity: '高' },
+  { key: 'brittle', label: '纸张脆化', defaultSeverity: '中' },
+  { key: 'binding', label: '装订损坏', defaultSeverity: '低' },
+  { key: 'water', label: '水渍', defaultSeverity: '中' },
+  { key: 'fire', label: '火灾烟熏', defaultSeverity: '高' },
+  { key: 'tear', label: '撕裂缺损', defaultSeverity: '中' },
+  { key: 'ink', label: '墨迹晕染', defaultSeverity: '低' },
+  { key: 'rust', label: '金属锈蚀', defaultSeverity: '低' },
+  { key: 'other', label: '其他', defaultSeverity: '低' }
+];
+
+const riskSeverityWeight = { '低': 1, '中': 2, '高': 3 };
+
+function calculateHighestRiskLevel(riskItems = []) {
+  if (!riskItems.length) return null;
+  let maxWeight = 0;
+  for (const item of riskItems) {
+    const weight = riskSeverityWeight[item.severity] || 0;
+    if (weight > maxWeight) maxWeight = weight;
+  }
+  return Object.entries(riskSeverityWeight).find(([, w]) => w === maxWeight)?.[0] || null;
+}
+
 const defaultStore = {
   projects: [
     {
@@ -46,6 +71,13 @@ const defaultStore = {
         plan: '先做除尘、杀虫和纸张稳定处理，再补纸、接书脊、重装函套。',
         assessor: '周岚',
         riskLevel: '高',
+        riskItems: [
+          { type: 'worm', label: '虫蛀', severity: '中', notes: '局部有虫蛀孔，约3处，直径2-5mm' },
+          { type: 'mold', label: '霉变', severity: '高', notes: '前后护叶霉斑明显，面积约15%' },
+          { type: 'brittle', label: '纸张脆化', severity: '中', notes: '纸纤维老化，翻阅时易碎裂' },
+          { type: 'binding', label: '装订损坏', severity: '高', notes: '书脊完全断裂，线装结构失效' },
+          { type: 'tear', label: '撕裂缺损', severity: '中', notes: '12处页角缺损，最大约3×4cm' }
+        ],
         assessedAt: '2026-06-15T02:10:00.000Z'
       },
       approval: {
@@ -92,6 +124,11 @@ const defaultStore = {
         plan: '拆除锈蚀金属件，局部加固脆裂折痕，完成平整和无酸夹存放。',
         assessor: '周岚',
         riskLevel: '中',
+        riskItems: [
+          { type: 'brittle', label: '纸张脆化', severity: '中', notes: '折痕处脆裂，共8处' },
+          { type: 'ink', label: '墨迹晕染', severity: '低', notes: '局部受潮导致墨迹轻微扩散' },
+          { type: 'rust', label: '金属锈蚀', severity: '低', notes: '19处金属钉锈蚀，造成黄褐色污染' }
+        ],
         assessedAt: '2026-06-14T02:00:00.000Z'
       },
       approval: {
@@ -218,10 +255,14 @@ function totalHours(project) {
 }
 
 function buildProjectView(project) {
+  const highestRisk = project.assessment?.riskItems?.length
+    ? calculateHighestRiskLevel(project.assessment.riskItems)
+    : null;
   return {
     ...project,
     statusLabel: statusLabels[project.status] || project.status,
     totalHours: totalHours(project),
+    highestRiskLevel: highestRisk || project.assessment?.riskLevel || null,
     canAssess: !['archived', 'paused'].includes(project.status),
     canApprove: project.status === 'assessed' && project.assessment && !project.approval,
     canTask: ['approved', 'restoring'].includes(project.status),
@@ -239,6 +280,7 @@ function getDashboard(store) {
   return {
     statuses: statusLabels,
     materialTypes,
+    riskItemTypes,
     stats: {
       total: projects.length,
       active: active.length,
@@ -286,13 +328,45 @@ function createProject(store, payload) {
   return buildProjectView(project);
 }
 
+function parseRiskItems(payload) {
+  const items = [];
+  if (Array.isArray(payload.riskItems)) {
+    for (const raw of payload.riskItems) {
+      if (!raw || !raw.type) continue;
+      const meta = riskItemTypes.find(r => r.key === raw.type);
+      if (!meta) continue;
+      items.push({
+        type: String(raw.type).trim(),
+        label: meta.label,
+        severity: String(raw.severity || meta.defaultSeverity).trim(),
+        notes: String(raw.notes || '').trim()
+      });
+    }
+  } else {
+    for (const meta of riskItemTypes) {
+      const checked = payload[`risk_${meta.key}`];
+      if (!checked) continue;
+      items.push({
+        type: meta.key,
+        label: meta.label,
+        severity: String(payload[`severity_${meta.key}`] || meta.defaultSeverity).trim(),
+        notes: String(payload[`notes_${meta.key}`] || '').trim()
+      });
+    }
+  }
+  return items;
+}
+
 function assessProject(project, payload) {
   required(payload, ['damageSummary', 'plan', 'assessor', 'riskLevel']);
+  const riskItems = parseRiskItems(payload);
+  const autoRiskLevel = calculateHighestRiskLevel(riskItems);
   project.assessment = {
     damageSummary: String(payload.damageSummary).trim(),
     plan: String(payload.plan).trim(),
     assessor: String(payload.assessor).trim(),
-    riskLevel: String(payload.riskLevel).trim(),
+    riskLevel: String(autoRiskLevel || payload.riskLevel).trim(),
+    riskItems,
     assessedAt: nowIso()
   };
   if (project.status === 'intake') {

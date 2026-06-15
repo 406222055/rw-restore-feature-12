@@ -36,6 +36,20 @@ CREATE TABLE assessments (
   FOREIGN KEY (project_id) REFERENCES restoration_projects(id)
 );
 
+CREATE TABLE assessment_risk_items (
+  id TEXT PRIMARY KEY,
+  assessment_id TEXT NOT NULL,
+  risk_type TEXT NOT NULL,
+  risk_label TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  notes TEXT,
+  FOREIGN KEY (assessment_id) REFERENCES assessments(id)
+);
+
+CREATE INDEX idx_assessment_risk_items_assessment_id ON assessment_risk_items(assessment_id);
+CREATE INDEX idx_assessment_risk_items_type ON assessment_risk_items(risk_type);
+CREATE INDEX idx_assessment_risk_items_severity ON assessment_risk_items(severity);
+
 CREATE TABLE approvals (
   id TEXT PRIMARY KEY,
   project_id TEXT NOT NULL,
@@ -99,6 +113,13 @@ INSERT INTO assessments (
 ) VALUES (
   'ass-demo-001', 'prj-demo-001', '书脊断裂，前后护叶霉斑明显，部分页角缺损，局部有虫蛀孔。', '先做除尘、杀虫和纸张稳定处理，再补纸、接书脊、重装函套。', '周岚', '高', '2026-06-15T02:10:00.000Z'
 );
+
+INSERT INTO assessment_risk_items (id, assessment_id, risk_type, risk_label, severity, notes) VALUES
+  ('ri-demo-001', 'ass-demo-001', 'worm', '虫蛀', '中', '局部有虫蛀孔，约3处，直径2-5mm'),
+  ('ri-demo-002', 'ass-demo-001', 'mold', '霉变', '高', '前后护叶霉斑明显，面积约15%'),
+  ('ri-demo-003', 'ass-demo-001', 'brittle', '纸张脆化', '中', '纸纤维老化，翻阅时易碎裂'),
+  ('ri-demo-004', 'ass-demo-001', 'binding', '装订损坏', '高', '书脊完全断裂，线装结构失效'),
+  ('ri-demo-005', 'ass-demo-001', 'tear', '撕裂缺损', '中', '12处页角缺损，最大约3×4cm');
 
 INSERT INTO approvals (
   id, project_id, budget, expected_days, approver, approved_at
